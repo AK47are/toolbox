@@ -24,8 +24,8 @@
 
 <h1>双向计时器</h1>
 <div id="time">00:00:00</div>
-<button onclick="toggleStart()">开始/暂停</button>
-<button id="switchButton" onclick="switchDirection()">切换方向</button>
+<button id="startButton" onclick="toggleStart()"></button>
+<button id="switchButton" onclick="switchDirection()"></button>
 <button onclick="setTimeByPrompt()">设置时间</button>
 <button onclick="resetTimer()">重置</button>
 
@@ -53,6 +53,7 @@ function updateDisplay() {
     if (running) current += (now - startTimestamp) * direction;
     document.getElementById("time").textContent = formatTime(current);
     document.getElementById("switchButton").innerHTML = "切换方向 " + (direction == 1 ? "↻" : "↺");
+    document.getElementById("startButton").innerHTML = running == 1 ? "暂停" : "开始";
 }
 
 function saveState() {
@@ -96,6 +97,7 @@ function toggleStart() {
         running = true;
     }
     saveState();
+    updateDisplay();
 }
 
 function switchDirection() {
@@ -104,8 +106,8 @@ function switchDirection() {
         startTimestamp = Date.now();
     }
     direction *= -1;
-    updateDisplay();
     saveState();
+    updateDisplay();
 }
 
 function resetTimer() {
