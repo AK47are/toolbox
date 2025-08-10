@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh">
+    <meta charset="UTF-8">
+    <title>双向计时器</title>
+    <body>
+        <h1>双向计时器</h1>
+        <div id="time">
+            00:00
+        </div>
+        <button onclick="toggleStart()">开始/暂停</button>
+        <button onclick="switchDirection()">切换方向</button>
+        <button onclick="resetTimer()">重置</button>
+    </body>
+
+<script>
+let running = false;
+let direction = 1; // 1 = 正计时, -1 = 倒计时
+let startTimestamp = null; // 上一次开始的时间戳
+let elapsed = 0; // 已经累计的毫秒
+let wakeLock = null;
+
+function formatTime(ms) {
+    let totalSec = Math.floor(ms / 1000);
+    let sign = totalSec < 0 ? "-" : "";
+    totalSec = Math.abs(totalSec);
+    let sec = String(totalSec % 60).padStart(2, '0');
+    let min = String(Math.floor(totalSec % 3600 / 60)).padStart(2, '0');
+    let hour = String(Math.floor(min / 60)).padStart(2, '0');
+    return sign + hour + ":" + min + ":" + sec;
+}
+
+function updateDisplay() {
+    let now = Date.now();
+    let current = elapsed;
+    if (running) current += (now - startTimestamp) * direction;
+    document.getElementById("time").textContent = formatTime(current);
+}
+
+function saveState() {
+    localStorage.setItem("timerState", JSON.stringify({
+        running, direction, elapsed, startTimestamp: running ? startTimestamp : null
+    }));
+}
+
+function loadState() {
+    let state = localStorage.getItem("timerState");
+    if (!state) return;
+    let s = JSON.parse(state);
+    running = s.running;
+    direction = s.direction;
+    elapsed = s.elapsed;
+    if (s.running && s.startTimestamp) {
+        elapsed += (Date.now() - s.startTimestamp) * direction;
+        startTimestamp = Date.now();
+    }
+}
+
+function toggleStart() {
+    if (running) {
+        elapsed += (Date.now() - startTimestamp) * direction;
+        running = false;
+    } else {
+        startTimestamp = Date.now();
+        running = true;
+    }
+    saveState();
+}
+
+function switchDirection() {
+    if (running) {
+        elapsed += (Date.now() - startTimestamp) * direction;
+        startTimestamp = Date.now();
+    }
+    direction *= -1;
+    saveState();
+}
+
+function resetTimer() {
+    running = false;
+    elapsed = 0;
+    startTimestamp = null;
+    saveState();
+}
+
+setInterval(() => { updateDisplay(); saveState(); }, 500);
+loadState();
+updateDisplay();
+</script>
+
+<style>
+body {
+    font-family: sans-serif;
+    text-align: center;
+    margin-top: 50px;
+}
+
+#time {
+    font-size: 3em;
+    margin: 20px;
+}
+
+button {
+    padding: 10px 20px;
+    margin: 5px;
+    font-size: 1em;
+}
+</style>
+</html>
