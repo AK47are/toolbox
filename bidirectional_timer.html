@@ -23,9 +23,9 @@
 </div>
 
 <h1>双向计时器</h1>
-<div id="time">00:00</div>
+<div id="time">00:00:00</div>
 <button onclick="toggleStart()">开始/暂停</button>
-<button onclick="switchDirection()">切换方向</button>
+<button id="switchButton" onclick="switchDirection()">切换方向</button>
 <button onclick="resetTimer()">重置</button>
 
 <script>
@@ -50,6 +50,7 @@ function updateDisplay() {
     let current = elapsed;
     if (running) current += (now - startTimestamp) * direction;
     document.getElementById("time").textContent = formatTime(current);
+    document.getElementById("switchButton").innerHTML = "切换方向 " + (direction == 1 ? "↻" : "↺");
 }
 
 function saveState() {
@@ -101,6 +102,7 @@ function switchDirection() {
         startTimestamp = Date.now();
     }
     direction *= -1;
+    updateDisplay();
     saveState();
 }
 
