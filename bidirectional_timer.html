@@ -10,6 +10,7 @@
         <button onclick="toggleStart()">开始/暂停</button>
         <button onclick="switchDirection()">切换方向</button>
         <button onclick="resetTimer()">重置</button>
+        <button onclick="toggleWakeLock()">禁止/允许熄屏</button>
     </body>
 
 <script>
@@ -80,6 +81,26 @@ function resetTimer() {
     elapsed = 0;
     startTimestamp = null;
     saveState();
+}
+
+async function toggleWakeLock() {
+    if (!('wakeLock' in navigator)) {
+        alert("此浏览器不支持禁止熄屏");
+        return;
+    }
+    try {
+        if (wakeLock) {
+            await wakeLock.release();
+            wakeLock = null;
+            alert("已允许熄屏");
+        } else {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => wakeLock = null);
+            alert("已禁止熄屏");
+        }
+    } catch (e) {
+        console.error(e);
+    }
 }
 
 setInterval(() => { updateDisplay(); saveState(); }, 500);
