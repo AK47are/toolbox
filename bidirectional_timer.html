@@ -1,23 +1,30 @@
 <!DOCTYPE html>
 <html lang="zh">
-    <meta charset="UTF-8">
-    <title>双向计时器</title>
-    <body>
-        <h1>双向计时器</h1>
-        <div id="time">
-            00:00
-        </div>
-        <button onclick="toggleStart()">开始/暂停</button>
-        <button onclick="switchDirection()">切换方向</button>
-        <button onclick="resetTimer()">重置</button>
-        <button onclick="toggleWakeLock()">禁止/允许熄屏</button>
-    </body>
+<meta charset="UTF-8">
+<title>双向计时器</title>
+<body>
+
+<div id="themeSwitch" class="switch">
+  <input type="checkbox" id="toggleTheme" />
+  <label for="toggleTheme">
+    <span class="icon sun">🌞</span>
+    <span class="icon moon">🌙</span>
+    <span class="slider"></span>
+  </label>
+</div>
+
+<h1>双向计时器</h1>
+<div id="time">00:00</div>
+<button onclick="toggleStart()">开始/暂停</button>
+<button onclick="switchDirection()">切换方向</button>
+<button onclick="resetTimer()">重置</button>
+<button onclick="toggleWakeLock()">禁止/允许熄屏</button>
 
 <script>
 let running = false;
-let direction = 1; // 1 = 正计时, -1 = 倒计时
-let startTimestamp = null; // 上一次开始的时间戳
-let elapsed = 0; // 已经累计的毫秒
+let direction = 1;
+let startTimestamp = null;
+let elapsed = 0;
 let wakeLock = null;
 
 function formatTime(ms) {
@@ -25,8 +32,8 @@ function formatTime(ms) {
     let sign = totalSec < 0 ? "-" : "";
     totalSec = Math.abs(totalSec);
     let sec = String(totalSec % 60).padStart(2, '0');
-    let min = String(Math.floor(totalSec % 3600 / 60)).padStart(2, '0');
-    let hour = String(Math.floor(min / 60)).padStart(2, '0');
+    let min = String(Math.floor(totalSec / 60) % 60).padStart(2, '0');
+    let hour = String(Math.floor(totalSec / 3600)).padStart(2, '0');
     return sign + hour + ":" + min + ":" + sec;
 }
 
@@ -41,18 +48,25 @@ function saveState() {
     localStorage.setItem("timerState", JSON.stringify({
         running, direction, elapsed, startTimestamp: running ? startTimestamp : null
     }));
+    localStorage.setItem("theme", document.body.classList.contains("dark-mode") ? "dark" : "light");
 }
 
 function loadState() {
     let state = localStorage.getItem("timerState");
-    if (!state) return;
-    let s = JSON.parse(state);
-    running = s.running;
-    direction = s.direction;
-    elapsed = s.elapsed;
-    if (s.running && s.startTimestamp) {
-        elapsed += (Date.now() - s.startTimestamp) * direction;
-        startTimestamp = Date.now();
+    if (state) {
+        let s = JSON.parse(state);
+        running = s.running;
+        direction = s.direction;
+        elapsed = s.elapsed;
+        if (s.running && s.startTimestamp) {
+            elapsed += (Date.now() - s.startTimestamp) * direction;
+            startTimestamp = Date.now();
+        }
+    }
+    let theme = localStorage.getItem("theme");
+    if (theme === "dark") {
+        document.body.classList.add("dark-mode");
+        document.getElementById('toggleTheme').checked = true;
     }
 }
 
@@ -103,6 +117,16 @@ async function toggleWakeLock() {
     }
 }
 
+// 监听滑动条切换，切换暗色模式
+document.getElementById('toggleTheme').addEventListener('change', e => {
+    if(e.target.checked) {
+        document.body.classList.add('dark-mode');
+    } else {
+        document.body.classList.remove('dark-mode');
+    }
+    saveState();
+});
+
 setInterval(() => { updateDisplay(); saveState(); }, 500);
 loadState();
 updateDisplay();
@@ -115,15 +139,112 @@ body {
     margin-top: 50px;
 }
 
+/* 计时显示 */
 #time {
     font-size: 3em;
     margin: 20px;
 }
 
+/* 按钮样式 */
 button {
     padding: 10px 20px;
     margin: 5px;
     font-size: 1em;
+    cursor: pointer;
+}
+
+/* 主题切换开关容器 */
+.switch {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    width: 60px;
+    height: 30px;
+    user-select: none;
+}
+
+/* 隐藏原生checkbox */
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+/* 滑动条 */
+.switch label {
+    background-color: #ccc;
+    border-radius: 15px;
+    display: block;
+    height: 30px;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+/* 滑块 */
+.switch .slider {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    background-color: white;
+    border-radius: 50%;
+    transition: transform 0.3s;
+    box-shadow: 0 0 2px rgba(0,0,0,0.2);
+}
+
+/* 太阳图标 */
+.switch .sun {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    transform: translateY(-50%);
+    font-size: 16px;
+    pointer-events: none;
+}
+
+/* 月亮图标 */
+.switch .moon {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    font-size: 16px;
+    pointer-events: none;
+}
+
+/* 滑块移动到右边，背景变暗 */
+.switch input:checked + label {
+    background-color: #555;
+}
+
+.switch input:checked + label .slider {
+    transform: translateX(30px);
+}
+
+/* 暗色模式全局样式 */
+@media (prefers-color-scheme: dark) {
+    body {
+        background-color: #121212;
+        color: #ffffff;
+    }
+    button {
+        background-color: #333;
+        color: #fff;
+        border: 1px solid #555;
+    }
+}
+
+.dark-mode {
+    background-color: #121212 !important;
+    color: #ffffff !important;
+}
+.dark-mode button {
+    background-color: #333 !important;
+    color: #fff !important;
+    border: 1px solid #555 !important;
 }
 </style>
+</body>
 </html>
