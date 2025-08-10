@@ -4,7 +4,16 @@
 <title>双向计时器</title>
 <body>
 
-<div id="themeSwitch" class="switch">
+<div class="switch" style="top:12px; right:80px;" title="禁止/允许熄屏">
+  <input type="checkbox" id="toggleWakeLock" />
+  <label for="toggleWakeLock">
+    <span class="icon off">💤</span>
+    <span class="icon on">🔒</span>
+    <span class="slider"></span>
+  </label>
+</div>
+
+<div class="switch" style="top:12px; right:12px;" title="切换亮暗模式">
   <input type="checkbox" id="toggleTheme" />
   <label for="toggleTheme">
     <span class="icon sun">🌞</span>
@@ -18,7 +27,6 @@
 <button onclick="toggleStart()">开始/暂停</button>
 <button onclick="switchDirection()">切换方向</button>
 <button onclick="resetTimer()">重置</button>
-<button onclick="toggleWakeLock()">禁止/允许熄屏</button>
 
 <script>
 let running = false;
@@ -49,6 +57,7 @@ function saveState() {
         running, direction, elapsed, startTimestamp: running ? startTimestamp : null
     }));
     localStorage.setItem("theme", document.body.classList.contains("dark-mode") ? "dark" : "light");
+    localStorage.setItem("wakeLockEnabled", document.getElementById("toggleWakeLock").checked ? "1" : "0");
 }
 
 function loadState() {
@@ -67,6 +76,11 @@ function loadState() {
     if (theme === "dark") {
         document.body.classList.add("dark-mode");
         document.getElementById('toggleTheme').checked = true;
+    }
+    let wake = localStorage.getItem("wakeLockEnabled");
+    if (wake === "1") {
+        document.getElementById('toggleWakeLock').checked = true;
+        enableWakeLock();
     }
 }
 
@@ -97,32 +111,50 @@ function resetTimer() {
     saveState();
 }
 
-async function toggleWakeLock() {
+async function enableWakeLock() {
     if (!('wakeLock' in navigator)) {
         alert("此浏览器不支持禁止熄屏");
+        document.getElementById("toggleWakeLock").checked = false;
         return;
     }
     try {
-        if (wakeLock) {
-            await wakeLock.release();
-            wakeLock = null;
-            alert("已允许熄屏");
-        } else {
+        if (!wakeLock) {
             wakeLock = await navigator.wakeLock.request('screen');
-            wakeLock.addEventListener('release', () => wakeLock = null);
-            alert("已禁止熄屏");
+            wakeLock.addEventListener('release', () => {
+                wakeLock = null;
+                document.getElementById("toggleWakeLock").checked = false;
+                saveState();
+            });
         }
-    } catch (e) {
+    } catch(e) {
         console.error(e);
+        document.getElementById("toggleWakeLock").checked = false;
     }
 }
 
-// 监听滑动条切换，切换暗色模式
+async function disableWakeLock() {
+    if (wakeLock) {
+        try {
+            await wakeLock.release();
+        } catch {}
+        wakeLock = null;
+    }
+}
+
 document.getElementById('toggleTheme').addEventListener('change', e => {
     if(e.target.checked) {
         document.body.classList.add('dark-mode');
     } else {
         document.body.classList.remove('dark-mode');
+    }
+    saveState();
+});
+
+document.getElementById('toggleWakeLock').addEventListener('change', async e => {
+    if (e.target.checked) {
+        await enableWakeLock();
+    } else {
+        await disableWakeLock();
     }
     saveState();
 });
@@ -139,13 +171,11 @@ body {
     margin-top: 50px;
 }
 
-/* 计时显示 */
 #time {
     font-size: 3em;
     margin: 20px;
 }
 
-/* 按钮样式 */
 button {
     padding: 10px 20px;
     margin: 5px;
@@ -153,14 +183,24 @@ button {
     cursor: pointer;
 }
 
-/* 主题切换开关容器 */
+/* 主题和熄屏开关共用样式 */
 .switch {
     position: fixed;
     top: 12px;
-    right: 12px;
     width: 60px;
     height: 30px;
     user-select: none;
+    z-index: 9999;
+}
+
+/* 主题开关位置（右上第二个） */
+.switch:nth-of-type(1) {
+    right: 80px;
+}
+
+/* 熄屏开关位置（右上第一个） */
+.switch:nth-of-type(2) {
+    right: 12px;
 }
 
 /* 隐藏原生checkbox */
@@ -170,7 +210,7 @@ button {
     height: 0;
 }
 
-/* 滑动条 */
+/* 滑动条背景 */
 .switch label {
     background-color: #ccc;
     border-radius: 15px;
@@ -194,46 +234,39 @@ button {
     box-shadow: 0 0 2px rgba(0,0,0,0.2);
 }
 
-/* 太阳图标 */
+/* 图标样式 */
+.switch .icon {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    pointer-events: none;
+    user-select: none;
+}
+
 .switch .sun {
-    position: absolute;
-    top: 50%;
-    left: 8px;
-    transform: translateY(-50%);
-    font-size: 16px;
-    pointer-events: none;
+    left: 5px;
 }
 
-/* 月亮图标 */
 .switch .moon {
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    transform: translateY(-50%);
-    font-size: 16px;
-    pointer-events: none;
+    right: 5px;
 }
 
-/* 滑块移动到右边，背景变暗 */
+.switch .off {
+    left: 5px;
+}
+
+.switch .on {
+    right: 5px;
+}
+
+/* 滑块移动及背景变化 */
 .switch input:checked + label {
     background-color: #555;
 }
 
 .switch input:checked + label .slider {
     transform: translateX(30px);
-}
-
-/* 暗色模式全局样式 */
-@media (prefers-color-scheme: dark) {
-    body {
-        background-color: #121212;
-        color: #ffffff;
-    }
-    button {
-        background-color: #333;
-        color: #fff;
-        border: 1px solid #555;
-    }
 }
 
 .dark-mode {
@@ -244,6 +277,14 @@ button {
     background-color: #333 !important;
     color: #fff !important;
     border: 1px solid #555 !important;
+}
+
+/* 右上按钮在暗色模式下更柔和边框 */
+.dark-mode .switch label {
+    background-color: #555 !important;
+}
+.dark-mode .switch input:checked + label {
+    background-color: #777 !important;
 }
 </style>
 </body>
