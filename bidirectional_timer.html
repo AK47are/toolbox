@@ -115,6 +115,7 @@ function resetTimer() {
     elapsed = 0;
     startTimestamp = null;
     saveState();
+    updateDisplay();
 }
 
 async function enableWakeLock() {
@@ -201,7 +202,6 @@ function setTimeByPrompt() {
 
 setInterval(() => { updateDisplay(); saveState(); }, 500);
 loadState();
-updateDisplay();
 </script>
 
 <style>
